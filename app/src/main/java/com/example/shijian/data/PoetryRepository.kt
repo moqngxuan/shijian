@@ -81,13 +81,18 @@ class PoetryRepository(
 
     suspend fun saveResult(date: String, result: DualPoemResult) {
         database.poemHistoryDao().insert(
-            PoemHistory(date, result.ancient.title, result.ancient.author,
-                result.ancient.content, result.ancient.source, result.ancient.reason)
+            PoemHistory(
+                date = date, title = result.ancient.title, author = result.ancient.author,
+                content = result.ancient.content, source = result.ancient.source,
+                reason = result.ancient.reason
+            )
         )
         database.poemHistoryDao().insert(
-            PoemHistory(date, result.created.title, result.created.author,
-                result.created.content, result.created.source,
-                (result.created.reason + " " + result.created.metrics).trim())
+            PoemHistory(
+                date = date, title = result.created.title, author = result.created.author,
+                content = result.created.content, source = result.created.source,
+                reason = (result.created.reason + " " + result.created.metrics).trim()
+            )
         )
         settingsStore.saveLastPoem(result.ancient.title, result.ancient.content.lines().firstOrNull().orEmpty())
     }
