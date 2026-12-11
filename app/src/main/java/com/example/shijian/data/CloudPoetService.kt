@@ -92,6 +92,7 @@ class CloudPoetService(private val settingsStore: SettingsStore) {
             .post(body.toRequestBody("application/json".toMediaType()))
             .build()
 
+        var result = ""
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
@@ -104,7 +105,8 @@ class CloudPoetService(private val settingsStore: SettingsStore) {
                 ?.optString("content", "")
                 .orEmpty()
             if (content.isBlank()) throw IllegalStateException("云端没有返回诗句")
-            content.trim().removePrefix("```").removeSuffix("```").trim()
+            result = content.trim().removePrefix("```").removeSuffix("```").trim()
         }
+        return result
     }
 }

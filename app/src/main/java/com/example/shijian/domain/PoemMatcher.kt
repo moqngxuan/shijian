@@ -19,7 +19,7 @@ class PoemMatcher {
         preferredPoet: String,
         limit: Int = 5
     ): List<LibraryMatch> {
-        val candidates = library.queryByTags(scene.imagery + scene.emotions + scene.themes)
+        val candidates = library.queryByTags(scene.imagery + scene.themes, scene.emotions)
         return candidates.map { scoreLibraryPoem(it, scene, recentAuthors, preferredPoet) }
             .sortedByDescending { it.score }
             .take(limit)

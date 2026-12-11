@@ -128,11 +128,15 @@ class MetricsValidator(context: Context) {
         }
 
         // 4) 重复字检测（绝句应尽量避免）
-        val allChars = hanLines.flatten()
-        if (allChars.size != allChars.toSet().size) {
-            val dup = allChars.groupingBy { it }.eachCount().filter { it.value > 1 }.keys
+        val allChars: List<Char> = hanLines.flatMap { s -> s.toList() }
+        val distinctChars = HashSet<Char>()
+        val dupChars = StringBuilder()
+        for (c in allChars) {
+            if (!distinctChars.add(c) && !dupChars.contains(c)) dupChars.append(c)
+        }
+        if (dupChars.isNotEmpty()) {
             score -= 5
-            issues.add("含重复字：${dup.joinToString("")}")
+            issues.add("含重复字：${dupChars}")
         }
 
         val passed = score >= 70 && issues.none { it.startsWith("韵脚非平声") || it.startsWith("句式不整") }
