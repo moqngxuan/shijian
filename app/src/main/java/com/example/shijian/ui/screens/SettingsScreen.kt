@@ -37,6 +37,11 @@ import com.example.shijian.service.UsageStatsHelper
 fun SettingsScreen(
     settings: GenerationSettings,
     onSave: (GenerationSettings) -> Unit,
+    libraryLabel: String = "",
+    librarySize: Int = 0,
+    downloading: Boolean = false,
+    downloadProgressMB: Int = 0,
+    onDownloadFull: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -59,6 +64,27 @@ fun SettingsScreen(
         modifier = modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("诗库", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (libraryLabel.isBlank()) "诗库加载中…" else "当前：$libraryLabel",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    "内置约 4 万首常见诗词，可下载全量库（约 28 万首，26MB）以获得更广的匹配。",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Button(
+                    onClick = onDownloadFull,
+                    enabled = !downloading,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (downloading) "下载中… $downloadProgressMB MB" else "下载并切换到全量诗库")
+                }
+            }
+        }
+
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("云端作诗（OpenAI 兼容）", style = MaterialTheme.typography.titleMedium)
