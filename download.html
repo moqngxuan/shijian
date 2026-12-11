@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>诗笺小友 · APK 下载</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #faf9ff;
+      --card: #ffffff;
+      --ink: #1c1b1f;
+      --muted: #625b71;
+      --brand: #6750a4;
+      --brand-soft: #eaddff;
+      --line: #e7e0ec;
+      --ok: #2e7d32;
+      --warn: #9a6700;
+      --shadow: 0 6px 24px rgba(103, 80, 164, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 16px;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    h1 { font-size: 26px; margin: 0 0 8px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+    label { display: block; font-weight: 600; margin-bottom: 8px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input {
+      flex: 1 1 320px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-size: 15px;
+      outline: none;
+    }
+    input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 18px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: default; }
+    a.btn {
+      display: inline-block;
+      text-decoration: none;
+      background: var(--brand);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-weight: 600;
+    }
+    .asset {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      margin-top: 12px;
+      background: #fff;
+    }
+    .asset .name { font-weight: 600; word-break: break-all; }
+    .asset .meta { color: var(--muted); font-size: 13px; }
+    .msg { margin-top: 14px; color: var(--muted); }
+    .msg.ok { color: var(--ok); }
+    .msg.warn { color: var(--warn); }
+    code {
+      background: #f3effa;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 13px;
+    }
+    ol { padding-left: 22px; }
+    li { margin: 6px 0; }
+    .small { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>诗笺小友 · APK 下载</h1>
+    <p class="lead">输入你的 GitHub 仓库，自动读取最新 Release 里的 APK 安装包。</p>
+
+    <div class="card">
+      <label for="repo">GitHub 仓库（owner/repo）</label>
+      <div class="row">
+        <input id="repo" placeholder="例如：zhangsan/shijian" autocomplete="off" />
+        <button id="load">查找安装包</button>
+      </div>
+      <div id="msg" class="msg">公开仓库无需登录；私有仓库需要先在浏览器登录 GitHub。</div>
+      <div id="assets"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;font-size:18px;">怎么让这里出现 APK？</h2>
+      <ol>
+        <li>把工程目录上传到 GitHub 仓库。</li>
+        <li>仓库里已包含 <code>.github/workflows/build-apk.yml</code>，推送后会自动构建。</li>
+        <li>打一个 <code>v</code> 开头的标签，例如 <code>git tag v0.1.0 &amp;&amp; git push origin v0.1.0</code>。</li>
+        <li>构建完成后，APK 会发布到该标签的 Release 页面，本页即可下载。</li>
+      </ol>
+      <p class="small">也可以不发布 Release：进入仓库 Actions 页面，点开最新一次构建，在 Artifacts 里下载 <code>shijian-debug-apk</code>。</p>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0;font-size:18px;">本地直接出包</h2>
+      <ol>
+        <li>安装 Android Studio 与 JDK 17。</li>
+        <li>打开工程目录，等待 Gradle 同步。</li>
+        <li>菜单 <code>Build → Build Bundle(s) / APK(s) → Build APK(s)</code>。</li>
+        <li>安装包在 <code>app/build/outputs/apk/debug/app-debug.apk</code>。</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const repoInput = document.getElementById('repo');
+    const loadBtn = document.getElementById('load');
+    const msg = document.getElementById('msg');
+    const assets = document.getElementById('assets');
+
+    const saved = localStorage.getItem('shijian_repo');
+    if (saved) repoInput.value = saved;
+
+    function setMsg(text, kind = '') {
+      msg.textContent = text;
+      msg.className = 'msg ' + kind;
+    }
+
+    function fmtSize(bytes) {
+      if (!bytes) return '';
+      return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    }
+
+    async function load() {
+      const value = repoInput.value.trim();
+      const match = value.match(/^([\w.-]+)\/([\w.-]+)$/);
+      if (!match) {
+        setMsg('请输入 owner/repo 格式，例如 zhangsan/shijian', 'warn');
+        return;
+      }
+      localStorage.setItem('shijian_repo', value);
+      loadBtn.disabled = true;
+      setMsg('正在查询最新 Release…');
+      assets.innerHTML = '';
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${match[1]}/${match[2]}/releases/latest`);
+        if (res.status === 404) {
+          setMsg('还没有 Release。先推送 v* 标签触发工作流，或在 Actions 里下载 Artifacts。', 'warn');
+          return;
+        }
+        if (!res.ok) throw new Error('GitHub API 返回 ' + res.status);
+        const data = await res.json();
+        const apks = (data.assets || []).filter(a => a.name.toLowerCase().endsWith('.apk'));
+
+        if (!apks.length) {
+          setMsg('最新 Release 里没有 APK 附件。', 'warn');
+          return;
+        }
+
+        setMsg(`找到 ${apks.length} 个安装包：${data.tag_name || ''}`, 'ok');
+        apks.forEach(a => {
+          const div = document.createElement('div');
+          div.className = 'asset';
+          div.innerHTML = `
+            <div>
+              <div class="name">${a.name}</div>
+              <div class="meta">${fmtSize(a.size)} · ${a.download_count || 0} 次下载 · ${new Date(a.updated_at).toLocaleString('zh-CN')}</div>
+            </div>
+            <a class="btn" href="${a.browser_download_url}" target="_blank" rel="noopener">下载</a>
+          `;
+          assets.appendChild(div);
+        });
+      } catch (e) {
+        setMsg('查询失败：' + e.message, 'warn');
+      } finally {
+        loadBtn.disabled = false;
+      }
+    }
+
+    loadBtn.addEventListener('click', load);
+    repoInput.addEventListener('keydown', e => { if (e.key === 'Enter') load(); });
+  </script>
+</body>
+</html>

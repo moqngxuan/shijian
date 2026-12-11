@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">诗笺小友</string>
+    <string name="tab_today">今日</string>
+    <string name="tab_poem">诗笺</string>
+    <string name="tab_notes">笔记</string>
+    <string name="tab_settings">设置</string>
+    <string name="channel_overlay">诗笺小友悬浮窗</string>
+    <string name="channel_overlay_desc">Q版小人在其他应用之上陪伴你</string>
+</resources>

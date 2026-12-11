@@ -1,0 +1,124 @@
+package com.example.shijian.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.shijian.ShijianApp
+import com.example.shijian.data.GenerationSettings
+import com.example.shijian.data.PoemHistory
+import com.example.shijian.data.ReadingNote
+import com.example.shijian.domain.DualPoemResult
+import com.example.shijian.service.OverlayService
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class MainUiState(
+    val encounter: String = "",
+    val screenMinutes: Int = 0,
+    val notes: List<ReadingNote> = emptyList(),
+    val history: List<PoemHistory> = emptyList(),
+    val result: DualPoemResult? = null,
+    val settings: GenerationSettings = GenerationSettings(),
+    val isGenerating: Boolean = false,
+    val message: String = ""
+)
+
+class MainViewModel : ViewModel() {
+    private val app = ShijianApp.instance
+    private val repo = app.repository
+
+    private val _uiState = MutableStateFlow(MainUiState(settings = repo.settings()))
+    val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    init {
+        val today = today()
+        repo.todayEntry(today).onEach { entry ->
+            _uiState.value = _uiState.value.copy(
+                encounter = entry?.encounter.orEmpty(),
+                screenMinutes = entry?.screenMinutes ?: 0
+            )
+        }.launchIn(viewModelScope)
+
+        repo.allNotes().onEach { notes ->
+            _uiState.value = _uiState.value.copy(notes = notes)
+        }.launchIn(viewModelScope)
+
+        repo.recentHistory().onEach { history ->
+            _uiState.value = _uiState.value.copy(history = history)
+        }.launchIn(viewModelScope)
+    }
+
+    fun onEncounterChange(value: String) {
+        _uiState.value = _uiState.value.copy(encounter = value)
+    }
+
+    fun onScreenMinutesChange(value: String) {
+        _uiState.value = _uiState.value.copy(screenMinutes = value.toIntOrNull()?.coerceAtLeast(0) ?: 0)
+    }
+
+    fun saveEntry() {
+        viewModelScope.launch {
+            repo.saveEntry(today(), _uiState.value.encounter, _uiState.value.screenMinutes)
+            _uiState.value = _uiState.value.copy(message = "今日记录已保存")
+        }
+    }
+
+    fun addNote(book: String, content: String) {
+        if (book.isBlank() || content.isBlank()) {
+            _uiState.value = _uiState.value.copy(message = "书名和感悟都填一下")
+            return
+        }
+        viewModelScope.launch {
+            repo.addNote(book.trim(), content.trim())
+            _uiState.value = _uiState.value.copy(message = "读书笔记已收好")
+        }
+    }
+
+    fun deleteNote(id: Long) {
+        viewModelScope.launch {
+            repo.deleteNote(id)
+            _uiState.value = _uiState.value.copy(message = "已删除这条笔记")
+        }
+    }
+
+    fun generate() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isGenerating = true, message = "正在为你翻找与写下今日诗句…")
+            try {
+                val result = repo.generate(today())
+                repo.saveResult(today(), result)
+                _uiState.value = _uiState.value.copy(
+                    result = result,
+                    isGenerating = false,
+                    message = "诗笺已生成"
+                )
+                OverlayService.refresh(app.applicationContext)
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isGenerating = false,
+                    message = "生成失败：${e.message ?: "未知错误"}"
+                )
+            }
+        }
+    }
+
+    fun updateSettings(settings: GenerationSettings) {
+        repo.saveSettings(settings)
+        _uiState.value = _uiState.value.copy(settings = settings)
+        if (settings.overlayEnabled) {
+            OverlayService.start(app.applicationContext)
+        } else {
+            OverlayService.stop(app.applicationContext)
+        }
+    }
+
+    fun clearMessage() {
+        _uiState.value = _uiState.value.copy(message = "")
+    }
+
+    private fun today(): String = LocalDate.now().toString()
+}

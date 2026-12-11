@@ -1,0 +1,14 @@
+.gradle/
+local.properties
+.idea/
+*.iml
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+gradle-8.9/
+gradle-8.9-bin.zip
+.workbuddy/
+shijian-android-source.zip
+.download_check.js
