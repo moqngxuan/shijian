@@ -71,6 +71,7 @@ class OverlayService : Service() {
         val view = BuddyOverlayView(this) { showPoemToast() }
         try {
             windowManager.addView(view, params)
+            attachDragListener(view, params)
             overlayView = view
             isViewAdded = true
             updatePoem()
@@ -196,10 +197,6 @@ class OverlayService : Service() {
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#3F2E1E")
             textSize = 28f
-        }
-
-        init {
-            attachDragListener(this, layoutParams ?: WindowManager.LayoutParams())
         }
 
         fun setPoem(poemTitle: String, poemLine: String) {
