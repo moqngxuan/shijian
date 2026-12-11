@@ -58,6 +58,16 @@
       cursor: pointer;
     }
     button:disabled { opacity: .6; cursor: default; }
+    .dl-btn {
+      display: inline-block;
+      border-radius: 12px;
+      padding: 12px 20px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .dl-btn.ghost { background: var(--brand-soft); color: var(--brand); }
     a.btn {
       display: inline-block;
       text-decoration: none;
@@ -98,12 +108,22 @@
 <body>
   <div class="wrap">
     <h1>诗笺小友 · APK 下载</h1>
-    <p class="lead">输入你的 GitHub 仓库，自动读取最新 Release 里的 APK 安装包。</p>
+    <p class="lead">Android 安装包（Debug 版，可直接安装测试）。当前版本 v0.1.0。</p>
+
+    <div class="card" style="border-color:var(--brand);">
+      <h2 style="margin-top:0;font-size:18px;">一键下载最新版</h2>
+      <p class="small" style="margin-top:0;">app-debug.apk · 约 16.4 MB · Android 8.0 及以上</p>
+      <div class="row">
+        <a class="dl-btn" href="https://github.com/moqngxuan/shijian/releases/download/v0.1.0/app-debug.apk" download>下载 APK</a>
+        <a class="dl-btn ghost" href="https://github.com/moqngxuan/shijian/releases/tag/v0.1.0" target="_blank" rel="noopener">查看 Release 页面</a>
+      </div>
+      <p class="small" style="margin-bottom:0;">手机浏览器下载后，需在系统设置中允许「安装未知来源应用」。</p>
+    </div>
 
     <div class="card">
-      <label for="repo">GitHub 仓库（owner/repo）</label>
+      <label for="repo">按仓库查询（owner/repo）</label>
       <div class="row">
-        <input id="repo" placeholder="例如：zhangsan/shijian" autocomplete="off" />
+        <input id="repo" value="moqngxuan/shijian" placeholder="例如：zhangsan/shijian" autocomplete="off" />
         <button id="load">查找安装包</button>
       </div>
       <div id="msg" class="msg">公开仓库无需登录；私有仓库需要先在浏览器登录 GitHub。</div>
