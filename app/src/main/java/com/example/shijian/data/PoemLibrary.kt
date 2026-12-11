@@ -47,15 +47,54 @@ class PoemLibrary(private val context: Context) {
         }
     }
 
+    /** 供外部兜底调用：若诗库仍为空则加载精简降级库 */
+    suspend fun loadFallback() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            if (poems.isEmpty()) loadFallbackLocked()
+        }
+    }
+
     /** 当前数据源描述，供 UI 显示 */
     @Volatile
     var sourceLabel: String = "内置精选诗库"
         private set
 
     suspend fun loadBuiltIn(): Int = withContext(Dispatchers.IO) {
-        loadFrom { context.assets.open("catalog.txt.gz") }
-        sourceLabel = "内置精选诗库（${poems.size} 首）"
+        try {
+            loadFrom { context.assets.open("catalog.txt.gz") }
+            sourceLabel = "内置精选诗库（${poems.size} 首）"
+        } catch (t: Throwable) {
+            // 诗库文件缺失/损坏/OOM：降级到硬编码小诗库，保证 App 可用
+            loadFallbackLocked()
+        }
         poems.size
+    }
+
+    /** 内置兜底诗库（从 PoemCatalog 硬编码诗转换），保证任何情况下都有诗可用 */
+    private fun loadFallbackLocked() {
+        val fallback = PoemCatalog().poems.mapIndexed { i, p ->
+            Poem(
+                id = i,
+                title = p.title,
+                author = p.author,
+                dynasty = p.dynasty,
+                emotion = p.emotion,
+                tags = p.tags,
+                lines = p.lines
+            )
+        }
+        poems = fallback
+        tagIndex.clear()
+        val tags = mutableMapOf<String, MutableList<Int>>()
+        val authors = mutableMapOf<String, MutableList<Int>>()
+        fallback.forEachIndexed { idx, p ->
+            p.tags.forEach { t -> tags.getOrPut(t) { mutableListOf() }.add(idx) }
+            authors.getOrPut(p.author) { mutableListOf() }.add(idx)
+        }
+        tagIndex.putAll(tags.mapValues { it.value.toIntArray() })
+        authorIndex.clear()
+        authorIndex.putAll(authors.mapValues { it.value.toIntArray() })
+        sourceLabel = "内置精选诗库（${poems.size} 首·精简）"
     }
 
     suspend fun loadFromFile(file: File, label: String = "全量诗库"): Int = withContext(Dispatchers.IO) {
