@@ -14,7 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import java.time.LocalDate
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class MainUiState(
     val encounter: String = "",
@@ -160,5 +162,5 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    private fun today(): String = LocalDate.now().toString()
+    private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 }
