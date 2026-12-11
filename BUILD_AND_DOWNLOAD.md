@@ -1,6 +1,17 @@
 # 诗笺小友 · 安装包生成与下载方法
 
-本环境没有 Java、Gradle 和 Android SDK，因此我无法在这里直接编译出 APK。工程已经配好**云端自动构建**和**本地构建**两条路，任选其一即可拿到安装包。
+## ✅ 安装包已构建完成（v0.1.0）
+
+工程已通过 GitHub Actions 成功编译，APK 已发布到 Release，可直接下载安装：
+
+- **直接下载 APK**：https://github.com/moqngxuan/shijian/releases/download/v0.1.0/app-debug.apk
+- **Release 页面**：https://github.com/moqngxuan/shijian/releases/tag/v0.1.0
+- **下载页（本地打开 `download.html`）**：已预填仓库并加入一键下载按钮
+- 文件大小约 16.4 MB，Android 8.0（API 26）及以上，Debug 签名可直接安装
+
+安装后首次启动会申请通知权限；悬浮窗和屏幕时长权限需到应用「设置」页手动开启。若想接入 AI 作诗，还需在设置页填入云端模型的 Base URL、模型名和 API Key（不填则自动用「古诗检索 + 集句」）。
+
+以下为构建方法的完整说明（供后续重新出包或自行修改后使用）。
 
 ---
 

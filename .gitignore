@@ -12,3 +12,5 @@ gradle-8.9-bin.zip
 .workbuddy/
 shijian-android-source.zip
 .download_check.js
+poetry_data/
+rel2.json

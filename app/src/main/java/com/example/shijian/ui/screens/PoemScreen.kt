@@ -98,6 +98,10 @@ private fun PoemCard(
             )
             Spacer(Modifier.height(12.dp))
             Text("匹配理由：${card.reason}", style = MaterialTheme.typography.bodySmall)
+            if (card.metrics.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
+                Text("格律：${card.metrics}", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

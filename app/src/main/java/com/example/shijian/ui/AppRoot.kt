@@ -100,6 +100,11 @@ fun AppRoot(viewModel: MainViewModel) {
                 else -> SettingsScreen(
                     settings = state.settings,
                     onSave = viewModel::updateSettings,
+                    libraryLabel = state.libraryLabel,
+                    librarySize = state.librarySize,
+                    downloading = state.downloading,
+                    downloadProgressMB = state.downloadProgressMB,
+                    onDownloadFull = viewModel::downloadFullCatalog,
                     modifier = modifier
                 )
             }

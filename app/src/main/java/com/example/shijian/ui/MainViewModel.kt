@@ -24,7 +24,12 @@ data class MainUiState(
     val result: DualPoemResult? = null,
     val settings: GenerationSettings = GenerationSettings(),
     val isGenerating: Boolean = false,
-    val message: String = ""
+    val message: String = "",
+    val librarySize: Int = 0,
+    val libraryLabel: String = "",
+    val libraryReady: Boolean = false,
+    val downloading: Boolean = false,
+    val downloadProgressMB: Int = 0
 )
 
 class MainViewModel : ViewModel() {
@@ -35,6 +40,7 @@ class MainViewModel : ViewModel() {
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
 
     init {
+        refreshLibraryState()
         val today = today()
         repo.todayEntry(today).onEach { entry ->
             _uiState.value = _uiState.value.copy(
@@ -118,6 +124,40 @@ class MainViewModel : ViewModel() {
 
     fun clearMessage() {
         _uiState.value = _uiState.value.copy(message = "")
+    }
+
+    private fun refreshLibraryState() {
+        _uiState.value = _uiState.value.copy(
+            librarySize = repo.librarySize,
+            libraryLabel = repo.libraryLabel,
+            libraryReady = repo.libraryReady
+        )
+    }
+
+    /** 下载并切换到全量诗库（约 28 万首） */
+    fun downloadFullCatalog() {
+        if (_uiState.value.downloading) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                downloading = true, downloadProgressMB = 0, message = "正在下载全量诗库…"
+            )
+            val result = repo.loadFullCatalog { mb ->
+                _uiState.value = _uiState.value.copy(downloadProgressMB = mb)
+            }
+            result.fold(
+                onSuccess = { count ->
+                    refreshLibraryState()
+                    _uiState.value = _uiState.value.copy(
+                        downloading = false, message = "全量诗库已就绪，共 $count 首"
+                    )
+                },
+                onFailure = { e ->
+                    _uiState.value = _uiState.value.copy(
+                        downloading = false, message = "下载失败：${e.message ?: "未知错误"}"
+                    )
+                }
+            )
+        }
     }
 
     private fun today(): String = LocalDate.now().toString()
