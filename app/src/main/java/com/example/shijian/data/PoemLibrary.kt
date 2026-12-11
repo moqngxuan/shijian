@@ -60,12 +60,21 @@ class PoemLibrary(private val context: Context) {
         private set
 
     suspend fun loadBuiltIn(): Int = withContext(Dispatchers.IO) {
-        try {
-            loadFrom { context.assets.open("catalog.txt.gz") }
-            sourceLabel = "内置精选诗库（${poems.size} 首）"
-        } catch (t: Throwable) {
+        var loaded = false
+        // AAPT 可能把 .gz 自动解压成同名明文文件，因此两种名字都尝试
+        for (name in arrayOf("catalog.txt.gz", "catalog.txt")) {
+            try {
+                loadFrom { context.assets.open(name) }
+                if (poems.isNotEmpty()) { loaded = true; break }
+            } catch (t: Throwable) {
+                android.util.Log.w("PoemLibrary", "加载 $name 失败：${t.message}")
+            }
+        }
+        if (!loaded) {
             // 诗库文件缺失/损坏/OOM：降级到硬编码小诗库，保证 App 可用
             loadFallbackLocked()
+        } else {
+            sourceLabel = "内置精选诗库（${poems.size} 首）"
         }
         poems.size
     }
@@ -107,8 +116,15 @@ class PoemLibrary(private val context: Context) {
         val list = mutableListOf<Poem>()
         val tagsMap = mutableMapOf<String, MutableList<Int>>()
         val authorsMap = mutableMapOf<String, MutableList<Int>>()
-        GZIPInputStream(opener()).use { gz ->
-            BufferedReader(InputStreamReader(gz, Charsets.UTF_8)).useLines { lines ->
+        // 嗅探前两个字节判断是否为 gzip（0x1F 0x8B），兼容被 AAPT 解压的明文文件
+        val pushback = java.io.PushbackInputStream(opener(), 2)
+        val head = ByteArray(2)
+        val read = pushback.read(head)
+        if (read > 0) pushback.unread(head, 0, read)
+        val isGzip = read == 2 && (head[0].toInt() and 0xFF) == 0x1F && (head[1].toInt() and 0xFF) == 0x8B
+        val stream: java.io.InputStream = if (isGzip) GZIPInputStream(pushback) else pushback
+        stream.use { input ->
+            BufferedReader(InputStreamReader(input, Charsets.UTF_8)).useLines { lines ->
                 lines.forEach { line ->
                     val p = parseLine(line) ?: return@forEach
                     val idx = list.size
