@@ -20,6 +20,21 @@ class CloudPoetService(private val settingsStore: SettingsStore) {
 
     fun isConfigured(): Boolean = settingsStore.load().apiKey.isNotBlank()
 
+    /** 带格律修改意见的二次生成 */
+    suspend fun generateWithAdvice(
+        scene: SceneTags,
+        advice: String,
+        settings: GenerationSettings
+    ): String = withContext(Dispatchers.IO) {
+        val extra = """
+            ${scene.summary}
+            目标风格：${scene.style}
+            上一首的格律问题：$advice
+            请重写，严格修正以上格律问题。只输出标题与四句诗，每句 5 或 7 个汉字，二四句末字须同韵部且为平声。
+        """.trimIndent()
+        call(extra, settings)
+    }
+
     suspend fun generate(
         scene: SceneTags,
         referencePoem: AncientPoem?,
@@ -28,11 +43,6 @@ class CloudPoetService(private val settingsStore: SettingsStore) {
         if (settings.apiKey.isBlank()) {
             throw IllegalStateException("尚未配置云端模型的 API Key")
         }
-
-        val systemPrompt = """
-            你是一位精通格律的中国古典诗人。只写一首五言或七言绝句。
-            要求：有标题和四句正文；不出现现代词汇；不解释；不输出 Markdown；风格古淡自然。
-        """.trimIndent()
 
         val reference = if (referencePoem != null) {
             "参考古人诗句：《${referencePoem.title}》${referencePoem.author}：" +
@@ -45,7 +55,20 @@ class CloudPoetService(private val settingsStore: SettingsStore) {
             ${scene.summary}
             目标风格：${scene.style}
             $reference
-            请写一首贴合今日情景的原创绝句，只输出标题与四句诗。
+            请写一首贴合今日情景的原创五言或七言绝句，只输出标题与四句诗。
+            严格要求：四句，每句恰好 5 或 7 个汉字；第二句和第四句末尾字必须押同一平声韵；
+            避免现代词汇，不要解释，不要 Markdown。
+        """.trimIndent()
+        call(userPrompt, settings)
+    }
+
+    private fun call(userPrompt: String, settings: GenerationSettings): String {
+        if (settings.apiKey.isBlank()) throw IllegalStateException("尚未配置云端模型的 API Key")
+
+        val systemPrompt = """
+            你是一位精通格律的中国古典诗人，只写五言或七言绝句。
+            格律要求：四句整齐；二、四句押同一平声韵；句中平仄尽量分明；不用现代词；
+            只输出标题与四句正文，不解释，不输出 Markdown。
         """.trimIndent()
 
         val body = JSONObject().apply {
