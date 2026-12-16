@@ -1,13 +1,19 @@
 # 诗笺小友 · 安装包生成与下载方法
 
-## ✅ 安装包已构建完成（v0.1.0）
+## ✅ 安装包已构建完成（v0.2.0）
+
+### v0.2.0 新特性
+- 内置 4.1 万首精选诗词（诗中直接用）
+- 可选下载全量 28 万首诗库（设置页一键下载 25.6MB）
+- 平水韵格律校验（平仄/押韵/字数），云端生成不合格自动重写或回退
+
 
 工程已通过 GitHub Actions 成功编译，APK 已发布到 Release，可直接下载安装：
 
-- **直接下载 APK**：https://github.com/moqngxuan/shijian/releases/download/v0.1.0/app-debug.apk
-- **Release 页面**：https://github.com/moqngxuan/shijian/releases/tag/v0.1.0
+- **直接下载 APK**：https://github.com/moqngxuan/shijian/releases/download/v0.2.0/app-debug.apk
+- **Release 页面**：https://github.com/moqngxuan/shijian/releases/tag/v0.2.0
 - **下载页（本地打开 `download.html`）**：已预填仓库并加入一键下载按钮
-- 文件大小约 16.4 MB，Android 8.0（API 26）及以上，Debug 签名可直接安装
+- 文件大小约 20.4 MB，Android 8.0（API 26）及以上，Debug 签名可直接安装
 
 安装后首次启动会申请通知权限；悬浮窗和屏幕时长权限需到应用「设置」页手动开启。若想接入 AI 作诗，还需在设置页填入云端模型的 Base URL、模型名和 API Key（不填则自动用「古诗检索 + 集句」）。
 
@@ -42,11 +48,11 @@ git push -u origin main
 - **Release（长期下载）**：打标签触发发布：
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
-标签推送后，工作流会把 `app-debug.apk` 自动发布到 `v0.1.0` 的 Release 页面，得到永久下载链接。
+标签推送后，工作流会把 `app-debug.apk` 自动发布到 `v0.2.0` 的 Release 页面，得到永久下载链接。
 
 ### 3. 用下载页取包
 

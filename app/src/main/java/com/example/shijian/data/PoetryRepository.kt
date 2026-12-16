@@ -26,6 +26,15 @@ class PoetryRepository(
     val librarySize: Int get() = library.poems.size
     val libraryLabel: String get() = library.sourceLabel
     val libraryReady: Boolean get() = library.isLoaded
+    /** 只有已标记下载且本地文件仍在，才算真正完成；缓存被清理后允许重新下载 */
+    val fullCatalogDownloaded: Boolean
+        get() = settingsStore.load().fullCatalogDownloaded && fullCatalogFile() != null
+
+    /** 若此前已下载过全量库，启动时自动从本地缓存加载，避免每次都从网络下载 */
+    fun fullCatalogFile(): File? {
+        val f = File(cacheDir, PoemLibrary.FULL_CATALOG_FILE)
+        return if (f.exists() && f.length() > 0) f else null
+    }
 
     /** 全量库下载地址（GitHub Release） */
     val fullCatalogUrl = "https://github.com/moqngxuan/shijian/releases/download/v0.2.0/catalog_full.txt.gz"
@@ -49,6 +58,7 @@ class PoetryRepository(
                 }
             }
             val count = library.loadFromFile(dest, "全量诗库")
+            settingsStore.markFullCatalogDownloaded()
             Result.success(count)
         } catch (e: Exception) {
             Result.failure(e)

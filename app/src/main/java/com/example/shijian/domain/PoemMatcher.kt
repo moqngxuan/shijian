@@ -25,6 +25,19 @@ class PoemMatcher {
             .take(limit)
     }
 
+    /** 对「正文关键词检索」得到的真实古诗打分排序 */
+    fun rankLiteral(
+        candidates: List<PoemLibrary.Poem>,
+        scene: SceneTags,
+        recentAuthors: Set<String>,
+        preferredPoet: String,
+        limit: Int = 5
+    ): List<LibraryMatch> {
+        return candidates.map { scoreLibraryPoem(it, scene, recentAuthors, preferredPoet) }
+            .sortedByDescending { it.score }
+            .take(limit)
+    }
+
     fun buildCouplet(matches: List<LibraryMatch>): Pair<String, String> {
         val first = matches.getOrNull(0)?.poem
         val second = matches.getOrNull(1)?.poem ?: first

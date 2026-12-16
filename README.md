@@ -1,4 +1,27 @@
-# 诗笺小友 · Android 版（MVP 骨架）
+# 诗笺小友 · Android 版
+
+## v0.2.1 更新：修复冷启动闪退
+
+- **数据库容错**：Room 增加 `fallbackToDestructiveMigration()` 并在文件损坏时自动重建，解决覆盖安装旧版后启动即崩的问题。
+- **日期兼容**：移除 `java.time.LocalDate` 改用 `SimpleDateFormat`，并开启 Core Library Desugaring，规避部分机型（尤其国产 ROM）上的兼容性闪退。
+- **诗库加载容错**：修复「assets 中 `catalog.txt.gz` 被 AAPT 自动解压成 `catalog.txt` 导致诗库每次加载失败」的问题（自动嗅探 gzip/明文）；加载异常时降级到内置精简诗库，绝不让启动崩溃。
+- **崩溃可视化**：内置全局异常捕获，若仍发生崩溃，下次打开会显示错误详情页面，方便截图反馈。
+
+下载：https://github.com/moqngxuan/shijian/releases/tag/v0.2.1
+
+---
+
+## v0.2.0 更新：全量诗库 + 格律校验
+
+- **内置诗库**：4.1 万首精选诗词（唐诗全量 + 名家宋词宋诗），gzip 仅 3.6MB，随 APK 分发，秒级加载。
+- **全量诗库**：28 万首（全唐诗 5.5 万 + 全宋词 2 万 + 全宋诗 20 万+），设置页一键下载（25.6MB）并切换。源文件来自 [chinese-poetry](https://github.com/chinese-poetry/chinese-poetry)（MIT）。
+- **格律校验**：内置平水韵字表（8363 字，源于 [pingshui_rhyme](https://github.com/rbnyng/pingshui_rhyme)），对云端生成的诗做平仄、押韵、字数检查；不合格自动带意见重写一次，再不合格回退集句，用户永远看到合格内容。
+- **匹配升级**：内存标签倒排索引，从 4 万/28 万首里按意象、情感、题材快速召回候选。
+
+下载：https://github.com/moqngxuan/shijian/releases/tag/v0.2.0
+
+---
+
 
 一个把「今日遭遇 + 屏幕使用时长 + 读书感悟」转成古诗词卡片的 Android 应用。采用**双轨策略**：
 

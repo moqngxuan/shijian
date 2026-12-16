@@ -41,6 +41,7 @@ fun SettingsScreen(
     librarySize: Int = 0,
     downloading: Boolean = false,
     downloadProgressMB: Int = 0,
+    fullDownloaded: Boolean = false,
     onDownloadFull: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -77,13 +78,28 @@ fun SettingsScreen(
                 )
                 Button(
                     onClick = onDownloadFull,
-                    enabled = !downloading,
+                    enabled = !downloading && !fullDownloaded,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (downloading) "下载中… $downloadProgressMB MB" else "下载并切换到全量诗库")
+                    Text(
+                        when {
+                            fullDownloaded -> "✓ 全量诗库已下载（无需重复下载）"
+                            downloading -> "下载中… $downloadProgressMB MB"
+                            else -> "下载并切换到全量诗库"
+                        }
+                    )
+                }
+                if (fullDownloaded) {
+                    Text(
+                        "已下载完成，按钮已锁定以防止重复下载。若清除应用数据导致文件丢失，将自动恢复可下载状态。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }
+
+        AiSetupGuide()
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -146,11 +162,16 @@ fun SettingsScreen(
 
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("权限与悬浮窗", style = MaterialTheme.typography.titleMedium)
+                Text("权限与桌面宠物", style = MaterialTheme.typography.titleMedium)
                 RowSwitch(
                     checked = overlay,
-                    label = "开启 Q 版小人悬浮窗",
+                    label = "开启桌面宠物小友",
                     onCheckedChange = { overlay = it }
+                )
+                Text(
+                    "开启后，小友会常驻桌面：待机时轻轻呼吸、眨眼，轻点它切换表情并说俏皮话，长按可朗读今日诗笺；按住拖动可换位置。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Button(
                     onClick = { openOverlaySettings(context) },

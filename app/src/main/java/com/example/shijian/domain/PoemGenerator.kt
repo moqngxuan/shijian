@@ -45,12 +45,25 @@ class PoemGenerator(
             preferredPoet = settings.preferredPoet
         )
 
-        val matches = matcher.rankFromLibrary(
+        // 标签召回（情景匹配）
+        val tagMatches = matcher.rankFromLibrary(
             scene = scene,
             library = library,
             recentAuthors = recentAuthors,
             preferredPoet = settings.preferredPoet
         )
+
+        // 正文关键词检索：把「简单文字描述」直接命中真实古诗，作为优先通道
+        val literal = scene.imagery + scene.emotions + scene.themes
+        val literalMatches = if (literal.isNotEmpty()) {
+            val hits = library.searchByLiteral(literal, limit = 60)
+            matcher.rankLiteral(hits, scene, recentAuthors, settings.preferredPoet, limit = 5)
+        } else emptyList()
+
+        // 合并去重（按诗题+作者），正文检索结果排在前面
+        val matches = (literalMatches + tagMatches)
+            .distinctBy { it.poem.title + "|" + it.poem.author }
+            .take(5)
 
         val best = matches.firstOrNull()
         val ancientCard = if (best != null) {

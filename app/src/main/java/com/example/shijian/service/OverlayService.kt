@@ -1,5 +1,6 @@
 package com.example.shijian.service
 
+import android.animation.ValueAnimator
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -13,7 +14,10 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.view.animation.LinearInterpolator
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -68,7 +72,7 @@ class OverlayService : Service() {
             y = 180
         }
         layoutParams = params
-        val view = BuddyOverlayView(this) { showPoemToast() }
+        val view = BuddyOverlayView(this) { /* 轻点由 interact() 处理气泡，诗句在长按时展示 */ }
         try {
             windowManager.addView(view, params)
             attachDragListener(view, params)
@@ -102,14 +106,16 @@ class OverlayService : Service() {
         var initialTouchX = 0f
         var initialTouchY = 0f
         var moved = false
+        var downTime = 0L
 
-        view.setOnTouchListener { _, event ->
+        view.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     initialX = params.x
                     initialY = params.y
                     initialTouchX = event.rawX
                     initialTouchY = event.rawY
+                    downTime = System.currentTimeMillis()
                     moved = false
                     true
                 }
@@ -117,17 +123,27 @@ class OverlayService : Service() {
                     val dx = (event.rawX - initialTouchX).toInt()
                     val dy = (event.rawY - initialTouchY).toInt()
                     if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > 8) moved = true
-                    params.x = initialX + dx
-                    params.y = initialY + dy
-                    try {
-                        windowManager.updateViewLayout(view, params)
-                    } catch (_: Exception) {
+                    if (moved) {
+                        params.x = initialX + dx
+                        params.y = initialY + dy
+                        try {
+                            windowManager.updateViewLayout(view, params)
+                        } catch (_: Exception) {
+                        }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     if (!moved) {
-                        showPoemToast()
+                        // 轻点：桌面宠物互动（表情 + 气泡）；长按：朗读诗句
+                        val buddy = overlayView as? BuddyOverlayView
+                        if (System.currentTimeMillis() - downTime >= 600L) {
+                            showPoemToast()
+                        } else if (buddy != null) {
+                            buddy.interact()
+                        } else {
+                            v.performClick()
+                        }
                     }
                     true
                 }
@@ -137,6 +153,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        (overlayView as? BuddyOverlayView)?.release()
         if (isViewAdded && overlayView != null) {
             try {
                 windowManager.removeView(overlayView)
@@ -176,7 +193,7 @@ class OverlayService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("诗笺小友")
-            .setContentText("Q 版小人正在陪你")
+            .setContentText("桌面小友正在陪你，轻点互动、长按读诗")
             .setContentIntent(pi)
             .setOngoing(true)
             .build()
@@ -184,19 +201,56 @@ class OverlayService : Service() {
 
     private inner class BuddyOverlayView(
         context: Context,
-        private val onClick: () -> Unit
+        private val onTap: () -> Unit
     ) : View(context) {
 
+        private enum class Mood { CALM, HAPPY, TIRED }
+        private var mood = Mood.CALM
         private var title: String = ""
         private var line: String = ""
+
+        // 待机动画状态：呼吸浮动相位、眨眼相位
+        private var phase = 0f
+        private var bubbleText: String? = null
+        private val handler = Handler(Looper.getMainLooper())
+        private val bubbleHide = Runnable { bubbleText = null; invalidate() }
+        private var bubbleUntil = 0L
+
         private val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFE0B2") }
         private val hairPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3E2723") }
-        private val robePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#6750A4") }
+        private val robePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2E6B5F") }
+        private val robeLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3E8B7C") }
         private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#3F2E1E") }
         private val paperPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFFF8E1") }
+        private val blushPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFF8A80") }
+        private val mouthPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#8D4E3D"); strokeWidth = 3f; style = Paint.Style.STROKE
+        }
+        private val bubblePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#FFFDF8E1") }
+        private val bubbleStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#802E6B5F"); style = Paint.Style.STROKE; strokeWidth = 2f
+        }
         private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#3F2E1E")
-            textSize = 28f
+            color = Color.parseColor("#3F2E1E"); textSize = 26f; textAlign = Paint.Align.CENTER
+        }
+        private val bubbleTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#3F2E1E"); textSize = 22f; textAlign = Paint.Align.CENTER
+        }
+
+        private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2400L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = LinearInterpolator()
+            addUpdateListener { anim ->
+                phase = anim.animatedValue as Float
+                // 每轮接近尾声时快速眨眼
+                invalidate()
+            }
+        }
+
+        init {
+            animator.start()
         }
 
         fun setPoem(poemTitle: String, poemLine: String) {
@@ -205,34 +259,121 @@ class OverlayService : Service() {
             invalidate()
         }
 
+        /** 点击宠物：切换表情并冒出不同气泡，偶尔朗读诗句 */
+        fun interact() {
+            mood = when (mood) {
+                Mood.CALM -> Mood.HAPPY
+                Mood.HAPPY -> Mood.TIRED
+                Mood.TIRED -> Mood.CALM
+            }
+            val phrases = when (mood) {
+                Mood.CALM -> listOf("我在呢～", "今天也一起写诗吧", "点我陪你呀")
+                Mood.HAPPY -> listOf("好呀好呀！", "这句真不错～", "再写一首嘛")
+                Mood.TIRED -> listOf("有点困啦…", "陪我再歇会儿", "夜深了哦")
+            }
+            bubbleText = phrases.random()
+            bubbleUntil = System.currentTimeMillis() + 2200L
+            handler.removeCallbacks(bubbleHide)
+            handler.postDelayed(bubbleHide, 2200L)
+            invalidate()
+            onTap()
+        }
+
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            setMeasuredDimension(220, 220)
+            setMeasuredDimension(220, 250)
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val w = width.toFloat()
             val h = height.toFloat()
+            // 呼吸浮动：整体上下移动 0~8px
+            val floatY = -8f * phase
+            canvas.save()
+            canvas.translate(0f, floatY)
 
-            canvas.drawRoundRect(RectF(w * 0.26f, h * 0.58f, w * 0.74f, h * 0.96f), 24f, 24f, robePaint)
+            // 影子（随浮动轻微缩放）
+            val shadowScale = 1f - 0.15f * phase
+            canvas.drawOval(
+                RectF(w * 0.35f, h * 0.95f, w * 0.65f, h * 0.99f),
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#33000000") }
+            )
+
+            // 身体 / 衣袍（青墨色，带一条浅色衣襟）
+            canvas.drawRoundRect(RectF(w * 0.24f, h * 0.56f, w * 0.76f, h * 0.95f), 26f, 26f, robePaint)
+            canvas.drawRoundRect(RectF(w * 0.47f, h * 0.58f, w * 0.54f, h * 0.92f), 8f, 8f, robeLightPaint)
+
+            // 头
             canvas.drawCircle(w * 0.5f, h * 0.34f, 52f, headPaint)
 
+            // 发髻与发带
             val hairRect = RectF(w * 0.2f, h * 0.02f, w * 0.8f, h * 0.46f)
             canvas.drawArc(hairRect, 180f, 180f, true, hairPaint)
-            canvas.drawCircle(w * 0.5f, h * 0.08f, 13f, hairPaint)
+            canvas.drawCircle(w * 0.5f, h * 0.06f, 15f, hairPaint)
+            canvas.drawLine(w * 0.42f, h * 0.1f, w * 0.58f, h * 0.1f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#C62828"); strokeWidth = 5f
+            })
 
-            canvas.drawCircle(w * 0.41f, h * 0.35f, 3.5f, inkPaint)
-            canvas.drawCircle(w * 0.59f, h * 0.35f, 3.5f, inkPaint)
-            canvas.drawCircle(w * 0.5f, h * 0.43f, 2.5f, inkPaint)
+            // 眼睛：眨眼时画成弯线，否则圆点；开心时画成月牙
+            val eyeY = h * 0.35f
+            val lx = w * 0.41f
+            val rx = w * 0.59f
+            val blinking = phase > 0.93f
+            when {
+                blinking -> {
+                    canvas.drawLine(lx - 6f, eyeY, lx + 6f, eyeY, mouthPaint)
+                    canvas.drawLine(rx - 6f, eyeY, rx + 6f, eyeY, mouthPaint)
+                }
+                mood == Mood.HAPPY -> {
+                    canvas.drawArc(RectF(lx - 8f, eyeY - 8f, lx + 8f, eyeY + 8f), 200f, 140f, false, mouthPaint)
+                    canvas.drawArc(RectF(rx - 8f, eyeY - 8f, rx + 8f, eyeY + 8f), 200f, 140f, false, mouthPaint)
+                }
+                else -> {
+                    canvas.drawCircle(lx, eyeY, 4f, inkPaint)
+                    canvas.drawCircle(rx, eyeY, 4f, inkPaint)
+                }
+            }
 
-            canvas.drawRoundRect(RectF(w * 0.06f, h * 0.66f, w * 0.30f, h * 0.92f), 8f, 8f, paperPaint)
+            // 腮红
+            blushPaint.alpha = 110
+            canvas.drawCircle(w * 0.34f, eyeY + 12f, 9f, blushPaint)
+            canvas.drawCircle(w * 0.66f, eyeY + 12f, 9f, blushPaint)
+
+            // 嘴巴随心情变化
+            when (mood) {
+                Mood.HAPPY -> canvas.drawArc(RectF(w * 0.46f, eyeY + 10f, w * 0.54f, eyeY + 22f), 0f, 180f, false, mouthPaint)
+                Mood.TIRED -> canvas.drawLine(w * 0.47f, eyeY + 18f, w * 0.53f, eyeY + 18f, mouthPaint)
+                Mood.CALM -> canvas.drawCircle(w * 0.5f, eyeY + 16f, 2.5f, inkPaint)
+            }
+
+            // 手里的诗卷
+            canvas.drawRoundRect(RectF(w * 0.04f, h * 0.66f, w * 0.28f, h * 0.9f), 8f, 8f, paperPaint)
             val display = if (line.isBlank()) "待生成" else line.take(6)
-            canvas.drawText(display, w * 0.08f, h * 0.81f, textPaint)
+            canvas.drawText(display, w * 0.16f, h * 0.81f, textPaint.apply { textAlign = Paint.Align.CENTER; textSize = 20f })
+
+            canvas.restore()
+
+            // 对话气泡（固定在顶部，不随浮动移动）
+            bubbleText?.let { txt ->
+                val textW = bubbleTextPaint.measureText(txt)
+                val bw = textW + 36f
+                val bh = 52f
+                val bx = (w - bw) / 2f
+                val by = -6f
+                canvas.drawRoundRect(RectF(bx, by, bx + bw, by + bh), 16f, 16f, bubbleStroke)
+                canvas.drawRoundRect(RectF(bx + 1, by + 1, bx + bw - 1, by + bh - 1), 16f, 16f, bubblePaint)
+                canvas.drawText(txt, w / 2f, by + 34f, bubbleTextPaint)
+            }
         }
 
         override fun performClick(): Boolean {
-            onClick()
+            interact()
             return super.performClick()
+        }
+
+        fun release() {
+            animator.cancel()
+            handler.removeCallbacks(bubbleHide)
         }
     }
 

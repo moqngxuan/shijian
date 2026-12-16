@@ -31,7 +31,8 @@ data class MainUiState(
     val libraryLabel: String = "",
     val libraryReady: Boolean = false,
     val downloading: Boolean = false,
-    val downloadProgressMB: Int = 0
+    val downloadProgressMB: Int = 0,
+    val fullDownloaded: Boolean = false
 )
 
 class MainViewModel : ViewModel() {
@@ -132,7 +133,8 @@ class MainViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(
             librarySize = repo.librarySize,
             libraryLabel = repo.libraryLabel,
-            libraryReady = repo.libraryReady
+            libraryReady = repo.libraryReady,
+            fullDownloaded = repo.fullCatalogDownloaded
         )
     }
 

@@ -9,7 +9,8 @@ data class GenerationSettings(
     val preferredPoet: String = "",
     val overlayEnabled: Boolean = false,
     val lastPoemTitle: String = "",
-    val lastPoemLine: String = ""
+    val lastPoemLine: String = "",
+    val fullCatalogDownloaded: Boolean = false
 )
 
 class SettingsStore(context: Context) {
@@ -23,7 +24,8 @@ class SettingsStore(context: Context) {
         preferredPoet = prefs.getString(KEY_POET, "") ?: "",
         overlayEnabled = prefs.getBoolean(KEY_OVERLAY, false),
         lastPoemTitle = prefs.getString(KEY_LAST_TITLE, "") ?: "",
-        lastPoemLine = prefs.getString(KEY_LAST_LINE, "") ?: ""
+        lastPoemLine = prefs.getString(KEY_LAST_LINE, "") ?: "",
+        fullCatalogDownloaded = prefs.getBoolean(KEY_FULL_DOWNLOADED, false)
     )
 
     fun save(settings: GenerationSettings) {
@@ -36,12 +38,18 @@ class SettingsStore(context: Context) {
             .putBoolean(KEY_OVERLAY, settings.overlayEnabled)
             .putString(KEY_LAST_TITLE, settings.lastPoemTitle)
             .putString(KEY_LAST_LINE, settings.lastPoemLine)
+            .putBoolean(KEY_FULL_DOWNLOADED, settings.fullCatalogDownloaded || prefs.getBoolean(KEY_FULL_DOWNLOADED, false))
             .apply()
     }
 
     fun saveLastPoem(title: String, line: String) {
         val current = load()
         save(current.copy(lastPoemTitle = title, lastPoemLine = line))
+    }
+
+    /** 标记全量诗库已下载，之后不再重复下载 */
+    fun markFullCatalogDownloaded() {
+        prefs.edit().putBoolean(KEY_FULL_DOWNLOADED, true).apply()
     }
 
     private companion object {
@@ -52,5 +60,6 @@ class SettingsStore(context: Context) {
         const val KEY_OVERLAY = "overlay_enabled"
         const val KEY_LAST_TITLE = "last_poem_title"
         const val KEY_LAST_LINE = "last_poem_line"
+        const val KEY_FULL_DOWNLOADED = "full_catalog_downloaded"
     }
 }

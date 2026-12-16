@@ -180,6 +180,30 @@ class PoemLibrary(private val context: Context) {
         return idx.take(limit).map { poems[it] }
     }
 
+    /**
+     * 正文关键词检索：在诗题、正文、作者中直接查找关键词命中的真实古诗。
+     * 命中正文的诗权重最高（说明描述词就出现在诗句里），用于「简单描述 → 对应古诗」。
+     */
+    fun searchByLiteral(keywords: Set<String>, limit: Int = 40): List<Poem> {
+        if (keywords.isEmpty()) return emptyList()
+        val scored = mutableListOf<Pair<Poem, Int>>()
+        poems.forEach { p ->
+            var score = 0
+            val body = p.content
+            keywords.forEach { kw ->
+                if (body.contains(kw)) score += 3            // 正文命中：强信号
+                if (p.title.contains(kw)) score += 2         // 标题命中
+                if (p.tags.any { it.contains(kw) }) score += 1
+            }
+            if (score > 0) {
+                // 命中词越多、诗越短小，越适合做卡片
+                val brevity = if (p.lines.size in 2..8) 1 else 0
+                scored.add(p to score + brevity)
+            }
+        }
+        return scored.sortedByDescending { it.second }.take(limit).map { it.first }
+    }
+
     companion object {
         /** 全量库下载后的文件名 */
         const val FULL_CATALOG_FILE = "catalog_full.txt.gz"

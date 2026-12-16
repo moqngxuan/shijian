@@ -104,6 +104,7 @@ fun AppRoot(viewModel: MainViewModel) {
                     librarySize = state.librarySize,
                     downloading = state.downloading,
                     downloadProgressMB = state.downloadProgressMB,
+                    fullDownloaded = state.fullDownloaded,
                     onDownloadFull = viewModel::downloadFullCatalog,
                     modifier = modifier
                 )

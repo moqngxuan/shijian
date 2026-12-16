@@ -69,10 +69,17 @@ class ShijianApp : Application() {
         // 后台加载内置诗库；任何异常都被吞掉，绝不让启动崩溃
         appScope.launch {
             try {
-                poemLibrary.loadBuiltIn()
+                // 若此前下载过全量库且文件仍在，优先加载它；否则加载内置精选
+                val cached = repository.fullCatalogFile()
+                if (cached != null) {
+                    poemLibrary.loadFromFile(cached, "全量诗库")
+                } else {
+                    poemLibrary.loadBuiltIn()
+                }
                 Log.i(TAG, "诗库加载完成：${poemLibrary.poems.size} 首")
             } catch (t: Throwable) {
                 Log.e(TAG, "诗库加载失败，使用内置降级诗库", t)
+                runCatching { poemLibrary.loadBuiltIn() }
                 runCatching { poemLibrary.loadFallback() }
             }
         }
