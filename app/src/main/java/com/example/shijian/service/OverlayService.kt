@@ -29,6 +29,9 @@ import com.example.shijian.MainActivity
 import com.example.shijian.R
 import com.example.shijian.ShijianApp
 
+/** 桌面宠物心情（枚举不能定义在 View 内部类里，放到文件顶层） */
+private enum class BuddyMood { CALM, HAPPY, TIRED }
+
 class OverlayService : Service() {
 
     private lateinit var windowManager: WindowManager
@@ -204,8 +207,7 @@ class OverlayService : Service() {
         private val onTap: () -> Unit
     ) : View(context) {
 
-        private enum class Mood { CALM, HAPPY, TIRED }
-        private var mood = Mood.CALM
+        private var mood = BuddyMood.CALM
         private var title: String = ""
         private var line: String = ""
 
@@ -262,14 +264,14 @@ class OverlayService : Service() {
         /** 点击宠物：切换表情并冒出不同气泡，偶尔朗读诗句 */
         fun interact() {
             mood = when (mood) {
-                Mood.CALM -> Mood.HAPPY
-                Mood.HAPPY -> Mood.TIRED
-                Mood.TIRED -> Mood.CALM
+                BuddyMood.CALM -> BuddyMood.HAPPY
+                BuddyMood.HAPPY -> BuddyMood.TIRED
+                BuddyMood.TIRED -> BuddyMood.CALM
             }
             val phrases = when (mood) {
-                Mood.CALM -> listOf("我在呢～", "今天也一起写诗吧", "点我陪你呀")
-                Mood.HAPPY -> listOf("好呀好呀！", "这句真不错～", "再写一首嘛")
-                Mood.TIRED -> listOf("有点困啦…", "陪我再歇会儿", "夜深了哦")
+                BuddyMood.CALM -> listOf("我在呢～", "今天也一起写诗吧", "点我陪你呀")
+                BuddyMood.HAPPY -> listOf("好呀好呀！", "这句真不错～", "再写一首嘛")
+                BuddyMood.TIRED -> listOf("有点困啦…", "陪我再歇会儿", "夜深了哦")
             }
             bubbleText = phrases.random()
             bubbleUntil = System.currentTimeMillis() + 2200L
@@ -324,7 +326,7 @@ class OverlayService : Service() {
                     canvas.drawLine(lx - 6f, eyeY, lx + 6f, eyeY, mouthPaint)
                     canvas.drawLine(rx - 6f, eyeY, rx + 6f, eyeY, mouthPaint)
                 }
-                mood == Mood.HAPPY -> {
+                mood == BuddyMood.HAPPY -> {
                     canvas.drawArc(RectF(lx - 8f, eyeY - 8f, lx + 8f, eyeY + 8f), 200f, 140f, false, mouthPaint)
                     canvas.drawArc(RectF(rx - 8f, eyeY - 8f, rx + 8f, eyeY + 8f), 200f, 140f, false, mouthPaint)
                 }
@@ -341,9 +343,9 @@ class OverlayService : Service() {
 
             // 嘴巴随心情变化
             when (mood) {
-                Mood.HAPPY -> canvas.drawArc(RectF(w * 0.46f, eyeY + 10f, w * 0.54f, eyeY + 22f), 0f, 180f, false, mouthPaint)
-                Mood.TIRED -> canvas.drawLine(w * 0.47f, eyeY + 18f, w * 0.53f, eyeY + 18f, mouthPaint)
-                Mood.CALM -> canvas.drawCircle(w * 0.5f, eyeY + 16f, 2.5f, inkPaint)
+                BuddyMood.HAPPY -> canvas.drawArc(RectF(w * 0.46f, eyeY + 10f, w * 0.54f, eyeY + 22f), 0f, 180f, false, mouthPaint)
+                BuddyMood.TIRED -> canvas.drawLine(w * 0.47f, eyeY + 18f, w * 0.53f, eyeY + 18f, mouthPaint)
+                BuddyMood.CALM -> canvas.drawCircle(w * 0.5f, eyeY + 16f, 2.5f, inkPaint)
             }
 
             // 手里的诗卷
