@@ -1,17 +1,23 @@
 # 诗笺小友 · 安装包生成与下载方法
 
-## ✅ 安装包已构建完成（v0.2.0）
+## ✅ 安装包已构建完成（v0.2.2）
 
-### v0.2.0 新特性
-- 内置 4.1 万首精选诗词（诗中直接用）
-- 可选下载全量 28 万首诗库（设置页一键下载 25.6MB）
-- 平水韵格律校验（平仄/押韵/字数），云端生成不合格自动重写或回退
+### v0.2.2 新特性
+- 青墨中国风配色，界面焕新
+- 全量诗库下载后按钮置灰防重复，状态持久化，启动时自动加载已下载全量库
+- 悬浮窗升级为桌面宠物：待机呼吸/眨眼、轻点表情互动、长按朗读诗句
+- 设置页内置「免费云端 AI 作诗配置教程」
+- 文字识诗：简单描述（明月/思乡/送别等）直接命中真实古诗
+
+### 历史版本特性
+- v0.2.1：修复冷启动闪退（DB 迁移/日期兼容/诗库降级/崩溃可视化）
+- v0.2.0：内置 4.1 万首精选诗词、可选下载全量 28 万首诗库、平水韵格律校验
 
 
 工程已通过 GitHub Actions 成功编译，APK 已发布到 Release，可直接下载安装：
 
-- **直接下载 APK**：https://github.com/moqngxuan/shijian/releases/download/v0.2.0/app-debug.apk
-- **Release 页面**：https://github.com/moqngxuan/shijian/releases/tag/v0.2.0
+- **直接下载 APK**：https://github.com/moqngxuan/shijian/releases/download/v0.2.2/app-debug.apk
+- **Release 页面**：https://github.com/moqngxuan/shijian/releases/tag/v0.2.2
 - **下载页（本地打开 `download.html`）**：已预填仓库并加入一键下载按钮
 - 文件大小约 20.4 MB，Android 8.0（API 26）及以上，Debug 签名可直接安装
 
